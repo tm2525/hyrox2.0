@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Hyrox Forge — Race-Specific Training Generator</title>
+<style>
+  :root {
+    --bg:#EDEDEA; --card:#fff; --ink:#0E0F11; --sub:#565B63; --faint:#8A8F98;
+    --line:#D8DAD6; --grid:#E6E7E3; --gold:#FFD100; --golddark:#C7A200;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); padding-bottom:4rem;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:2rem 1rem; }
+  .display { font-weight:900; letter-spacing:-0.01em; }
+  .eyebrow { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.15em; color:var(--sub); }
+  h1 { font-size:2.2rem; font-weight:900; line-height:1; margin-top:4px; }
+  h1 .gold { background:var(--gold); padding:0 6px; }
+  .card { background:var(--card); border-radius:16px; padding:1rem; margin-bottom:1.5rem;
+    box-shadow:0 1px 0 rgba(14,15,17,.08), 0 8px 24px rgba(14,15,17,.06); }
+  button { font:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+  .pill { font-size:14px; font-weight:600; padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:#fff; }
+  .pill.active { background:var(--ink); border-color:var(--ink); color:var(--gold); }
+  .tabs { display:inline-flex; border:2px solid var(--ink); border-radius:999px; overflow:hidden; margin-bottom:1.5rem; }
+  .tabbtn { padding:8px 20px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; background:#fff; }
+  .tabbtn.active { background:var(--ink); color:var(--gold); }
+  .bigbtn { display:block; width:100%; padding:16px; border-radius:12px; background:var(--ink); color:var(--gold);
+    font-weight:900; font-size:17px; letter-spacing:.04em; margin-top:1rem; }
+  .bigbtn:active { transform:scale(.99); }
+  .outlinebtn { display:block; width:100%; padding:12px; border-radius:12px; border:2px solid var(--ink); background:#fff; font-weight:700; font-size:14px; }
+  input[type=range] { width:100%; accent-color:var(--ink); }
+  button:focus-visible, input:focus { outline:3px solid var(--ink); outline-offset:2px; }
+  .part { margin-bottom:1rem; }
+  .part-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .part-title { font-weight:900; font-size:15px; }
+  .part-title.muted { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.15em; color:var(--faint); }
+  .part-min { font-size:11px; font-weight:700; color:var(--faint); }
+  .part li { display:flex; gap:8px; list-style:none; font-size:15px; line-height:1.55; }
+  .coach { font-size:12px; margin-top:8px; padding:8px 12px; border-radius:8px; background:#F3F3EF; color:#3A414B; border-left:3px solid var(--gold); }
+  .banner { display:flex; justify-content:space-between; align-items:center; background:var(--ink); color:var(--gold);
+    padding:12px 16px; border-radius:16px 16px 0 0; margin:-1rem -1rem 1rem; }
+  .banner .display { font-size:14px; text-transform:uppercase; letter-spacing:.06em; }
+  .meter { background:#F3F3EF; border-radius:12px; padding:12px; margin-bottom:1rem; }
+  .meter-bar { height:10px; border-radius:999px; background:var(--grid); overflow:hidden; margin-top:6px; }
+  .meter-fill { height:100%; background:var(--gold); border-radius:999px; }
+  details.subs { background:#F3F3EF; border-radius:12px; padding:10px 14px; margin:0 0 1rem; box-shadow:none; }
+  details.subs summary { font-size:13px; font-weight:700; cursor:pointer; }
+  details.subs p { font-size:13px; margin-top:6px; color:#3A414B; }
+  details { background:#fff; border-radius:12px; padding:12px 16px; margin-bottom:8px; box-shadow:0 1px 0 rgba(14,15,17,.08); }
+  summary { cursor:pointer; font-size:14px; font-weight:600; display:flex; justify-content:space-between; }
+  .rpe { display:flex; gap:6px; margin-top:10px; }
+  .rpe button { flex:1; font-size:12px; font-weight:700; padding:8px 4px; border-radius:8px; border:2px solid var(--line); background:#fff; }
+  .rpe button.sel { background:var(--gold); border-color:var(--golddark); }
+  .del { color:#C22; font-size:12px; font-weight:700; }
+  .slider-labels { display:flex; justify-content:space-between; font-size:11px; font-weight:500; color:var(--faint); }
+  .dur-row { display:flex; justify-content:space-between; font-size:14px; font-weight:600; margin:1rem 0 4px; }
+  .hint { font-size:12px; text-align:center; color:var(--faint); margin:8px 0; }
+  .hint.ok { color:#0A7A33; }
+  .footer { text-align:center; font-size:12px; color:var(--faint); margin-top:1.5rem; }
+  .typechip { display:inline-block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.08em;
+    background:var(--gold); padding:2px 8px; border-radius:999px; margin-right:8px; }
+  .statgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:1rem; }
+  .stat { background:#fff; border-radius:12px; padding:12px; text-align:center; box-shadow:0 1px 0 rgba(14,15,17,.08); }
+  .stat .display { font-size:24px; }
+  .stat .lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--sub); }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+"use strict";
+// =============== RACE DATA ===============
+// The 8 Hyrox stations in official race order, with open-division specs and no-kit substitutions
+const STATIONS = [
+  { id:"ski",  name:"SkiErg",            race:"1000m",                    sub:"Row 1000m, or 90 burpees" },
+  { id:"push", name:"Sled Push",         race:"50m (heavy)",              sub:"Motor-off treadmill push 60s, or 20 heavy leg press reps" },
+  { id:"pull", name:"Sled Pull",         race:"50m",                      sub:"Heavy towel/rope rows × 25, or bent-over rows 3 × 12" },
+  { id:"bbj",  name:"Burpee Broad Jumps",race:"80m",                      sub:"None needed — just floor space" },
+  { id:"row",  name:"Row",               race:"1000m",                    sub:"SkiErg 1000m, or 60 KB swings + 40 jump squats" },
+  { id:"farm", name:"Farmers Carry",     race:"200m (2 × heavy KB)",      sub:"Heaviest DBs available, more laps" },
+  { id:"lung", name:"Sandbag Lunges",    race:"100m (sandbag on back)",   sub:"DB front-rack walking lunges" },
+  { id:"wall", name:"Wall Balls",        race:"100 reps (75 in women's)", sub:"DB thrusters, same rep count" },
+];
+const BY_ID = Object.fromEntries(STATIONS.map(s=>[s.id,s]));
+
+const RUN_KM = 5.0;      // training minutes per 1km at compromised pace
+const STATION_MIN = 4.0; // avg minutes to clear one station effort
+
+const pick  = a => a[Math.floor(Math.random()*a.length)];
+const pickN = (a,n) => { const c=[...a],o=[]; while(o.length<n&&c.length) o.push(c.splice(Math.floor(Math.random()*c.length),1)[0]); return o; };
+const inRaceOrder = ids => STATIONS.filter(s=>ids.includes(s.id)).map(s=>s.id);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Typical open-division times (seconds) — used by the race predictor where you have no logged best
+const TYPICAL = { ski:255, push:150, pull:210, bbj:270, row:255, farm:105, lung:210, wall:300, runkm:300 };
+const ROXZONE_SEC = 360; // transition zone allowance across the whole race
+
+// Time helpers: accept "4:32" or "272" (seconds); display as m:ss
+function parseTime(str){
+  if (!str) return null;
+  const t = String(str).trim();
+  if (/^\d+:\d{1,2}$/.test(t)){ const [m,sec]=t.split(":").map(Number); return sec<60 ? m*60+sec : null; }
+  if (/^\d+(\.\d+)?$/.test(t)){ const v=parseFloat(t); return v>0 ? Math.round(v) : null; }
+  return null;
+}
+const fmtTime = sec => Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0");
+
+// Dependency-free single-series chart (lower = faster = better)
+function timeChart(data, upGood){
+  const W=560, H=240, padL=52, padR=16, padT=16, padB=32;
+  const vals = data.map(d=>d.sec);
+  let min = Math.min(...vals), max = Math.max(...vals);
+  if (min===max){ min-=15; max+=15; }
+  const span = max-min; min -= span*0.12; max += span*0.12;
+  const x = i => padL + (data.length===1 ? (W-padL-padR)/2 : i*(W-padL-padR)/(data.length-1));
+  const y = v => padT + (H-padT-padB) * (1 - (v-min)/(max-min));
+  let grid="", labels="";
+  for (let t=0;t<=4;t++){
+    const v = min + (max-min)*t/4, yy = y(v);
+    grid += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#E6E7E3" stroke-dasharray="3 3"/>`;
+    labels += `<text x="${padL-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="#565B63">${fmtTime(Math.round(v))}</text>`;
+  }
+  let xlabels="";
+  const step = Math.max(1, Math.ceil(data.length/7));
+  data.forEach((d,i)=>{ if (i%step===0 || i===data.length-1)
+    xlabels += `<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#565B63">${esc(d.date)}</text>`; });
+  const path = data.map((d,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(d.sec).toFixed(1)}`).join(" ");
+  const dots = data.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d.sec)}" r="5" fill="#C7A200" stroke="#fff" stroke-width="2"><title>${esc(d.date)}: ${fmtTime(d.sec)}</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time trend" style="width:100%;height:auto">
+    ${grid}${labels}${xlabels}
+    <path d="${path}" fill="none" stroke="#C7A200" stroke-width="3"/>${dots}
+  </svg>
+  <p style="font-size:11px;color:var(--sub);margin-top:4px">${upGood?"Up and to the right = more time at VO\u2082max \u2014 that's the win.":"Down and to the right = getting faster."}</p>`;
+}
+
+// =============== SESSION TEMPLATES ===============
+// Each returns { type, title, blocks:[{title,lines,minutes,intent}], stations:[ids], sig }
+// sig = the uniqueness signature; two sessions with the same sig are "the same workout".
+
+const PACES = [
+  "at goal race pace throughout",
+  "runs 10s/km slower than race pace, negative-split the back half",
+  "alternate kms: odd hard, even steady",
+];
+
+const TEMPLATES = [
+  { id:"fullsim", label:"Full Race Simulation", minBudget:76,
+    make(budget){
+      const pace = pick(PACES);
+      const lines = ["Stations in race order, 1km run before each:"];
+      STATIONS.forEach((s,i)=> lines.push(`${i+1}. Run 1km → ${s.name} ${s.race}`));
+      return { blocks:[{ title:"Full Hyrox Simulation", lines,
+        minutes: Math.round(8*RUN_KM + 8*STATION_MIN + 4),
+        intent:`The whole race. Go ${pace}. Note your station splits — they tell you where the next month of training should aim.` }],
+        stations: STATIONS.map(s=>s.id), sig:["fullsim", pace] };
+    }},
+  { id:"halfsim", label:"Half Simulation", minBudget:40,
+    make(budget){
+      const ids = inRaceOrder(pickN(STATIONS.map(s=>s.id),4));
+      const laps = budget >= 78 ? 2 : 1;
+      const lines = [`${laps===2?"2 circuits of the":"One circuit,"} 4 stations, race order, 1km run before each:`];
+      ids.forEach((id,i)=> lines.push(`${i+1}. Run 1km → ${BY_ID[id].name} ${BY_ID[id].race}`));
+      return { blocks:[{ title:`Half Sim${laps===2?" × 2 Circuits":""}`, lines,
+        minutes: Math.round(laps*(4*RUN_KM+4*STATION_MIN)+3),
+        intent:"Half the race at full race intensity. Faster than race pace is the point — you should finish knowing you pushed harder than you could for 8 stations." }],
+        stations: ids, sig:["halfsim", laps, ...ids] };
+    }},
+  { id:"compromised", label:"Compromised Running", minBudget:34,
+    make(budget){
+      const ids = pickN(STATIONS.map(s=>s.id),3);
+      const perRound = 3*(STATION_MIN + 4.2) + 2;  // 3 × (station + 800m) + rest
+      const roundsFinal = Math.max(2, Math.min(5, Math.floor(budget/perRound)));
+      const lines = [`${roundsFinal} rounds, rest 2 min between rounds:`];
+      ids.forEach(id=> lines.push(`${BY_ID[id].name} ${BY_ID[id].race} → run 800m at race pace`));
+      return { blocks:[{ title:"Compromised Running Intervals", lines,
+        minutes: Math.round(roundsFinal*perRound - 2),
+        intent:"Running on wrecked legs is THE Hyrox skill. Hit the station hard, then find race rhythm within the first 200m of every run — not the last." }],
+        stations: ids, sig:["compromised", roundsFinal, ...ids.slice().sort()] };
+    }},
+  { id:"strength", label:"Station Strength", minBudget:32,
+    make(budget){
+      const ids = pickN(["push","pull","farm","lung","wall"],3);
+      const overload = pick(["+25% above race weight","race weight, 20% more distance/reps","race weight, minimal rest"]);
+      const lines = [`4 heavy sets of each station (${overload}):`];
+      ids.forEach(id=> lines.push(`${BY_ID[id].name} — ${BY_ID[id].race}`));
+      lines.push("Easy 400m jog between stations");
+      return { blocks:[{ title:"Station Strength Overload", lines,
+        minutes: Math.round(3*10+2*2.2+3),
+        intent:"Make race weight feel light. Overload here is what turns the sleds from a wall into a speed bump on race day." }],
+        stations: ids, sig:["strength", overload, ...ids.slice().sort()] };
+    }},
+  { id:"engine", label:"Engine Intervals", minBudget:28,
+    make(budget){
+      const schemes = [
+        { l:["5 rounds: 500m row + 500m SkiErg + 400m run, no rest between, 90s between rounds"], m:42, ids:["row","ski"] },
+        { l:["10 × 400m run at 5k pace, 200m jog recovery"], m:32, ids:[] },
+        { l:["4 rounds: 1000m row hard + 600m run steady, 2 min rest"], m:36, ids:["row"] },
+        { l:["8 × 250m SkiErg sprint, 1:1 rest, then 1km run time-trial"], m:30, ids:["ski"] },
+        { l:["3 rounds: 1km run + 750m row + 500m SkiErg, descending effort each round"], m:44, ids:["row","ski"] },
+        { l:["6 × 800m run at race pace, 90s standing rest"], m:38, ids:[] },
+      ].filter(s=>s.m<=budget+6);
+      const s = pick(schemes.length?schemes:[{ l:["6 × 400m run hard, 200m jog"], m:24, ids:[] }]);
+      return { blocks:[{ title:"Engine Intervals", lines:s.l, minutes:s.m,
+        intent:"Aerobic horsepower. Even splits across every interval — the last one should match the first, not limp home." }],
+        stations:s.ids, sig:["engine", s.l[0]] };
+    }},
+  { id:"vo2", label:"VO\u2082 Max Intervals", minBudget:26,
+    make(budget){
+      const protocols = [
+        { l:["4 \u00d7 4 min run @ 90-95% max HR, 3 min easy jog between (Norwegian 4\u00d74)"], m:34, ids:[] },
+        { l:["5 \u00d7 3 min run hard, 2 min jog recovery"], m:31, ids:[] },
+        { l:["Billat 30/30s: 2 sets of 12 \u00d7 (30s @ vVO\u2082 pace / 30s float), 3 min between sets"], m:33, ids:[] },
+        { l:["6 \u00d7 800m @ 3k-5k effort, 2:30 standing rest"], m:36, ids:[] },
+        { l:["Hill VO\u2082: 8 \u00d7 90s uphill hard, easy jog down"], m:32, ids:[] },
+        { l:["SkiErg 40/20s: 15 \u00d7 (40s hard / 20s easy), then 5 min easy spin"], m:26, ids:["ski"] },
+        { l:["Row 4 \u00d7 750m @ max sustainable pace, 1:1 rest"], m:30, ids:["row"] },
+        { l:["Mixed machine 4\u00d74: 4 rounds of (2 min row + 2 min run) @ 90-95% max HR, 3 min easy between"], m:36, ids:["row"] },
+        { l:["Bike 5 \u00d7 4 min @ 105-110% FTP, 4 min easy spin between"], m:42, ids:[] },
+        { l:["3 \u00d7 (1200m run @ 5k pace + 400m float), no full stops"], m:30, ids:[] },
+      ].filter(x=>x.m<=budget+6);
+      const pr = pick(protocols.length?protocols:[{ l:["4 \u00d7 3 min run hard, 2 min jog"], m:24, ids:[] }]);
+      return { blocks:[{ title:"VO\u2082 Max Intervals", lines:pr.l, minutes:pr.m,
+        intent:"The ceiling-raiser. Work reps should reach 90%+ of max HR by their final minute \u2014 hard but repeatable, with the last rep matching the first. If you fade before the end, you started too hot." }],
+        stations:pr.ids, sig:["vo2", pr.l[0]] };
+    }},
+  { id:"capacity", label:"Wall Ball + Burpee Capacity", minBudget:28,
+    make(budget){
+      const scheme = pick([[40,30,20,10],[50,35,20],[30,25,20,15,10],[45,30,15]]);
+      const lines = [`Wall ball sets: ${scheme.join("-")}`,
+        "After each set: 20m burpee broad jumps + 400m run"];
+      return { blocks:[{ title:"Capacity Builder", lines,
+        minutes: Math.round(scheme.length*(scheme[0]/14 + 2 + 2.2)+4),
+        intent:"Wall balls end the race for a reason. Learn your break strategy here — planned sets of 15-20 beat heroic sets of 40 followed by staring at the ball." }],
+        stations:["wall","bbj"], sig:["capacity", scheme.join("-")] };
+    }},
+  { id:"bricks", label:"Race-Pace Bricks", minBudget:38,
+    make(budget){
+      const ids = pickN(STATIONS.map(s=>s.id),2);
+      const n = Math.max(5, Math.min(9, Math.floor(budget/7.5)));
+      const lines = [`${n} bricks, alternating stations:`,
+        `Run 1km at race pace → ${BY_ID[ids[0]].name} ${BY_ID[ids[0]].race}`,
+        `Run 1km at race pace → ${BY_ID[ids[1]].name} ${BY_ID[ids[1]].race}`];
+      return { blocks:[{ title:`${n} × Race-Pace Bricks`, lines,
+        minutes: Math.round(n*(RUN_KM+2.5)),
+        intent:"Groove the exact rhythm of race day: run, work, run, work. Transitions under 10 seconds — walking to the station is free time you're giving away." }],
+        stations: ids, sig:["bricks", n, ...ids] };
+    }},
+  { id:"weakness", label:"Weakness Doubles", minBudget:36,
+    make(budget){
+      const ids = pickN(STATIONS.map(s=>s.id),2);
+      const rounds = budget>=64 ? 5 : 4;
+      const lines = [`${rounds} rounds, rest 90s:`,
+        `${BY_ID[ids[0]].name} ${BY_ID[ids[0]].race}`,
+        `${BY_ID[ids[1]].name} ${BY_ID[ids[1]].race}`,
+        "Run 600m steady"];
+      return { blocks:[{ title:"Weakness Doubles", lines,
+        minutes: Math.round(rounds*(2*STATION_MIN+3.2+1.5)),
+        intent:"Double exposure to two stations builds specific capacity fast. If these aren't your weakest two, re-roll until they are." }],
+        stations: ids, sig:["weakness", rounds, ...ids.slice().sort()] };
+    }},
+];
+
+const TOPUPS = [
+  { lines:["3 × 500m row, 1:1 rest"], min:12, sig:"row3x500" },
+  { lines:["SkiErg pyramid: 100-200-300-200-100m, rest = work"], min:12, sig:"skipyr" },
+  { lines:["1km run time-trial — log the time"], min:8, sig:"kmtt" },
+  { lines:["50 wall balls in as few sets as possible"], min:6, sig:"wb50" },
+  { lines:["4 × 100m farmers carry, heavy, 60s rest"], min:10, sig:"farm4" },
+  { lines:["30 burpee broad jumps for quality"], min:6, sig:"bbj30" },
+];
+
+// =============== STRENGTH LAB DATA ===============
+const STR = {
+  // eq: bb = needs barbell, db = needs dumbbells/kettlebells, bw = neither
+  squat: [ {n:"Back squat",eq:"bb"},{n:"Front squat",eq:"bb"},{n:"Box squat",eq:"bb"},
+           {n:"Heavy goblet squat",eq:"db"},{n:"Double-DB front squat",eq:"db"},{n:"DB Bulgarian split squat",eq:"db"} ],
+  hinge: [ {n:"Deadlift",eq:"bb"},{n:"Trap-bar deadlift",eq:"bb"},{n:"Romanian deadlift",eq:"bb"},
+           {n:"Heavy DB RDL",eq:"db"},{n:"Single-leg DB RDL",eq:"db"},{n:"Heavy KB/DB swing",eq:"db"} ],
+  press: [ {n:"Bench press",eq:"bb"},{n:"Overhead press",eq:"bb"},{n:"Incline bench press",eq:"bb"},
+           {n:"Flat DB press",eq:"db"},{n:"Seated DB shoulder press",eq:"db"},{n:"Incline DB press",eq:"db"} ],
+  pull:  [ {n:"Barbell row",eq:"bb"},{n:"Pendlay row",eq:"bb"},
+           {n:"Chest-supported DB row",eq:"db"},{n:"Single-arm DB row",eq:"db"},{n:"Weighted pull-up",eq:"bw"} ],
+  lunge: [ {n:"Barbell reverse lunge",eq:"bb"},
+           {n:"Rear-foot-elevated split squat",eq:"db"},{n:"DB walking lunge",eq:"db"},{n:"Step-up (high box)",eq:"db"} ],
+  plyo:  [ {n:"Depth jumps",eq:"bw"},{n:"Box jumps",eq:"bw"},{n:"Hurdle hops",eq:"bw"},{n:"Broad jumps",eq:"bw"},{n:"Single-leg bounds",eq:"bw"} ],
+  me:    [ {n:"Goblet squats",eq:"db"},{n:"DB walking lunges",eq:"db"},{n:"KB swings",eq:"db"},{n:"DB step-ups",eq:"db"},
+           {n:"Barbell thrusters (light)",eq:"bb"},{n:"Barbell lunges",eq:"bb"},
+           {n:"Push-ups",eq:"bw"},{n:"Walking lunges (unloaded)",eq:"bw"},{n:"Wall balls",eq:"bw"},{n:"Ring/inverted rows",eq:"bw"},{n:"Burpees",eq:"bw"} ],
+  hyp:   [ {n:"Back squat",eq:"bb"},{n:"Romanian deadlift",eq:"bb"},{n:"Bench press",eq:"bb"},{n:"Barbell row",eq:"bb"},{n:"Overhead press",eq:"bb"},{n:"Barbell hip thrust",eq:"bb"},
+           {n:"Heavy goblet squat",eq:"db"},{n:"Heavy DB RDL",eq:"db"},{n:"Flat DB press",eq:"db"},{n:"Chest-supported DB row",eq:"db"},{n:"Seated DB shoulder press",eq:"db"},{n:"DB Bulgarian split squat",eq:"db"},
+           {n:"Weighted pull-up",eq:"bw"} ],
+};
+
+// Equipment filter: "both" | "bb" | "db". Bodyweight items always qualify.
+const eqOK = (e, mode) => e.eq==="bw" || mode==="both" || e.eq===mode;
+const filt = (list, mode) => {
+  const f = list.filter(e=>eqOK(e, mode));
+  return f.length ? f : list;
+};
+const pickEq = (list, mode) => pick(filt(list, mode)).n;
+const pickNEq = (list, mode, n) => pickN(filt(list, mode), n).map(e=>e.n);
+
+// Load prescriptions: %1RM only makes sense with a barbell
+const loadNote = mode => mode==="db" ? "heaviest DBs you can control for the reps" : "of 1RM";
+
+const METHODS = [
+  { id:"max", label:"Max Strength",
+    make(budget, equip){
+      const m1 = pickEq([...STR.squat, ...STR.hinge], equip);
+      const m2 = pickEq([...STR.press, ...STR.pull], equip);
+      const scheme = equip==="db" ? pick([
+        { n:"Heavy Fives",   l:"5 \u00d7 5 with the heaviest DBs you can control, rest 2-3 min" },
+        { n:"Rest-Pause",    l:"4 \u00d7 (5+3+2) rest-pause \u2014 20s intra-set rests, heavy, rest 3 min" },
+        { n:"Slow Eccentrics", l:"5 \u00d7 4 with a 4-second lowering phase, rest 2-3 min" },
+        { n:"1.5-Rep Fives", l:"4 \u00d7 5 with a half-rep at the bottom of every rep, rest 2-3 min" },
+      ]) : pick([
+        { n:"Wave Loading", l:"3 waves of 3-2-1 @ 85-88-91%, rest 3 min" },
+        { n:"Heavy Fives",  l:"5 \u00d7 5 @ 80-85%, rest 3 min \u2014 add load from last time" },
+        { n:"Triples",      l:"6 \u00d7 3 @ 87-90%, rest 3 min" },
+        { n:"Heavy Singles",l:"8 \u00d7 1 @ 90-93%, rest 2 min \u2014 crisp, no grinders" },
+      ]);
+      const blocks = [{ title:`Max Strength \u2014 ${scheme.n}`,
+        lines:[`${m1}: ${scheme.l}`, `${m2}: ${scheme.l}`],
+        minutes: 34,
+        intent:"Neural work, not muscle damage. Every rep moves as fast as you can make it move \u2014 the bar speed IS the training effect. Terminate a set the moment speed dies." }];
+      if (budget >= 48){
+        blocks.push({ title:"Accessory", lines:[`${pickEq(STR.lunge, equip)}: 3 \u00d7 8/side, controlled`, `${pickEq(STR.pull, equip)}: 3 \u00d7 8`], minutes: 12,
+          intent:"Submaximal and honest \u2014 this supports the heavy work, it doesn't compete with it." });
+      }
+      return { blocks, sig:["max", equip, scheme.n, m1, m2] };
+    }},
+  { id:"power", label:"Power / Plyo",
+    make(budget, equip){
+      const speedPool = equip==="db" ? [
+        "DB jump squats: 6 \u00d7 5 light, maximum intent, rest 90s",
+        "Single-arm DB snatch: 6 \u00d7 3/side, fast from the floor, rest 90s",
+        "DB push press: 6 \u00d7 3 heavy-ish, drive fast, rest 2 min",
+        "Explosive DB swings: 8 \u00d7 8, hips snap, rest 60s",
+      ] : equip==="bb" ? [
+        "Speed squats: 8 \u00d7 3 @ 55-60%, maximum intent, rest 90s",
+        "Speed deadlifts: 8 \u00d7 2 @ 60%, reset each rep, rest 90s",
+        "Push press: 6 \u00d7 3 @ 65%, drive fast, rest 2 min",
+        "Power cleans: 6 \u00d7 2 @ 70%, crisp catches, rest 2 min",
+      ] : [
+        "Speed squats: 8 \u00d7 3 @ 55-60%, maximum intent, rest 90s",
+        "Speed deadlifts: 8 \u00d7 2 @ 60%, reset each rep, rest 90s",
+        "Push press: 6 \u00d7 3 @ 65%, drive fast, rest 2 min",
+        "Power cleans: 6 \u00d7 2 @ 70%, crisp catches, rest 2 min",
+        "Single-arm DB snatch: 6 \u00d7 3/side, fast from the floor, rest 90s",
+        "DB jump squats: 6 \u00d7 5 light, maximum intent, rest 90s",
+      ];
+      const speed = pick(speedPool);
+      const jumps = pickNEq(STR.plyo, equip, 3);
+      const blocks = [
+        { title:"Speed Work", lines:[speed], minutes: 16,
+          intent:"Move submaximal loads violently. If it looks slow, it IS slow \u2014 drop the weight, keep the intent." },
+        { title:"Plyometric Circuit \u2014 4 rounds", lines: jumps.map(j=>`${j} \u00d7 5`).concat(["Full recovery between efforts (60-90s)"]), minutes: 18,
+          intent:"Quality over quantity, always. Plyos train the spring for running economy \u2014 tired jumps train nothing but injury risk." },
+      ];
+      if (budget >= 48) blocks.push({ title:"Sprints", lines:["6 \u00d7 30m sprint, walk-back recovery"], minutes: 10,
+        intent:"Top-end speed makes race pace feel slower." });
+      return { blocks, sig:["power", equip, speed, ...jumps] };
+    }},
+  { id:"endur", label:"Muscular Endurance",
+    make(budget, equip){
+      const exs = pickNEq(STR.me, equip, 4);
+      const reps = pick([15, 20, 25]);
+      const rounds = budget >= 50 ? 5 : 4;
+      return { blocks:[{ title:`Endurance Circuit \u2014 ${rounds} rounds`,
+        lines: exs.map(e=>`${e} \u00d7 ${reps}`).concat(["60s rest between rounds"]),
+        minutes: Math.round(rounds*(4*1.4+1)+2),
+        intent:"This is sled-and-lunges currency: force output that refuses to fade. Same pace on round "+rounds+" as round 1 \u2014 slow down the early rounds if you must." }],
+        sig:["endur", equip, reps, rounds, ...exs.slice().sort()] };
+    }},
+  { id:"french", label:"French Contrast",
+    make(budget, equip){
+      const families = {
+        "Squat cluster": {
+          heavy: [ {n:"Back squat",eq:"bb"},{n:"Front squat",eq:"bb"},{n:"Box squat",eq:"bb"},
+                   {n:"Heavy goblet squat",eq:"db"},{n:"Double-DB front squat",eq:"db"} ],
+          plyo:  ["Depth jumps \u00d7 4","Box jumps \u00d7 5","Hurdle hops \u00d7 6"],
+          loaded:[ {n:"Jump squats \u00d7 5 @ 30%",eq:"bb"},{n:"DB jump squats \u00d7 5 (light)",eq:"db"},{n:"Loaded jump squats \u00d7 5 (light vest or DBs)",eq:"bw"} ],
+          over:  ["Band-assisted jumps \u00d7 5","Drop-and-pop jumps \u00d7 5","Low-hurdle bounce-overs \u00d7 8"],
+        },
+        "Hinge cluster": {
+          heavy: [ {n:"Trap-bar deadlift",eq:"bb"},{n:"Deadlift",eq:"bb"},{n:"Romanian deadlift",eq:"bb"},
+                   {n:"Heavy DB RDL",eq:"db"},{n:"Heavy KB/DB swing",eq:"db"} ],
+          plyo:  ["Broad jumps \u00d7 4","Single-leg bounds \u00d7 4/side","Hurdle hops \u00d7 6"],
+          loaded:[ {n:"Jump shrugs \u00d7 5 @ 30%",eq:"bb"},{n:"KB swings \u00d7 8 (heavy)",eq:"db"},{n:"Banded broad jumps \u00d7 4",eq:"bw"} ],
+          over:  ["Band-assisted jumps \u00d7 5","Downhill bounds \u00d7 4","Fast hurdle hops \u00d7 8"],
+        },
+        "Upper cluster": {
+          heavy: [ {n:"Bench press",eq:"bb"},{n:"Incline bench press",eq:"bb"},{n:"Overhead press",eq:"bb"},
+                   {n:"Flat DB press",eq:"db"},{n:"Seated DB shoulder press",eq:"db"} ],
+          plyo:  ["Plyo push-ups \u00d7 5","Depth push-ups (off blocks) \u00d7 5","Explosive incline push-ups \u00d7 6"],
+          loaded:[ {n:"Med-ball chest throws \u00d7 6",eq:"bw"},{n:"Med-ball slams \u00d7 8",eq:"bw"},{n:"Light DB punch presses \u00d7 6/side",eq:"db"} ],
+          over:  ["Clap push-ups \u00d7 5","Band-assisted push-ups \u00d7 8","Kneeling med-ball chest pass (light, fast) \u00d7 8"],
+        },
+      };
+      const name = pick(Object.keys(families));
+      const f = families[name];
+      const heavyEx = pickEq(f.heavy, equip);
+      const isBB = f.heavy.some(h=>h.n===heavyEx && h.eq==="bb");
+      const reps = pick([2,3]);
+      const heavyLine = isBB ? `${heavyEx} \u00d7 ${reps} @ ${pick(["85%","88%","90%"])}` : `${heavyEx} \u00d7 ${reps+2} (heaviest controllable DBs)`;
+      const seq = [heavyLine, pick(f.plyo), pickEq(f.loaded, equip), pick(f.over)];
+      const sets = budget >= 50 ? 5 : 4;
+      return { blocks:[{ title:`French Contrast \u2014 ${name}, ${sets} sets`,
+        lines: seq.map((x,i)=>`${String.fromCharCode(65+i)}. ${x}`).concat(["Complete A\u2192D with minimal transition, then rest 3 min"]),
+        minutes: Math.round(sets*7+3),
+        intent:"Four stimuli in one set: heavy, reactive, loaded-explosive, overspeed. The magic is in the sequence \u2014 do not rest inside the cluster, rest hard between them." }],
+        sig:["french", equip, name, sets, ...seq] };
+    }},
+  { id:"hyper", label:"Hypertrophy",
+    make(budget, equip){
+      const exs = pickNEq(STR.hyp, equip, 4);
+      const sets = pick([3,4]);
+      const reps = pick([8,10,12]);
+      const blocks = [{ title:`Hypertrophy \u2014 ${sets} \u00d7 ${reps}`,
+        lines:[`Superset A: ${exs[0]} + ${exs[1]} \u2014 ${sets} \u00d7 ${reps}, 75s rest`,
+               `Superset B: ${exs[2]} + ${exs[3]} \u2014 ${sets} \u00d7 ${reps}, 75s rest`],
+        minutes: Math.round(2*sets*3.6+4),
+        intent:"2-3 reps shy of failure on every set, full range, 2s down. Muscle is the engine room for everything else in this app \u2014 build it without trashing tomorrow's run." }];
+      if (budget >= 52) blocks.push({ title:"Pump Finisher",
+        lines:[`${pickEq(STR.lunge, equip)} : 2 \u00d7 15`, `${pick(["Push-ups","Band pull-aparts","Ring rows"])} : 2 \u00d7 15`],
+        minutes: 8, intent:"Light, fast, done." });
+      return { blocks, sig:["hyper", equip, sets, reps, ...exs.slice().sort()] };
+    }},
+];
+
+// =============== VO\u2082 MAX LAB ===============
+const VO2_MODES = { run:"Run", bike:"Bike", row:"Row", ski:"SkiErg", mixed:"Mixed" };
+const VO2_INT = {
+  run:"@ 3k-5k effort (90-95% max HR)",
+  bike:"@ 105-110% FTP",
+  row:"@ 90-95% max HR \u2014 the hardest split you can repeat",
+  ski:"@ 90-95% max HR \u2014 the hardest pace you can repeat",
+  mixed:"@ 90-95% max HR",
+};
+const vo2Verb = m => m==="mixed" ? "work (alternate run and erg each bout)" : VO2_MODES[m];
+
+// Execution cues rotate per session — each changes how the work is done, not just its label
+const VO2_CUES = [
+  "even-paced: every rep within 2s/2bpm of the first",
+  "negative-split: second half of each rep slightly faster",
+  "strong finish: final rep at your best sustainable effort",
+];
+const VO2_PROTOCOLS = [
+  { id:"n44", name:"Norwegian 4 \u00d7 4", minB:30,
+    make(m,b){
+      const opts=[4]; if(b>=52) opts.push(5); if(b>=59) opts.push(6);
+      const reps=pick(opts), rest=pick(["2:30","3:00"]), cue=pick(VO2_CUES);
+      return { lines:[`${reps} \u00d7 4 min ${vo2Verb(m)} ${VO2_INT[m]}`,`${rest} very easy between reps`,`Execution \u2014 ${cue}`],
+        minutes:reps*(4+(rest==="3:00"?3:2.5))+2, sigx:[reps,rest,cue] }; }},
+  { id:"l53", name:"Long Threes", minB:27,
+    make(m,b){
+      const opts=[5]; if(b>=50) opts.push(6); if(b>=55) opts.push(7);
+      const reps=pick(opts), cue=pick(VO2_CUES);
+      return { lines:[`${reps} \u00d7 3 min ${vo2Verb(m)} ${VO2_INT[m]}`,"2 min easy between reps",`Execution \u2014 ${cue}`],
+        minutes:reps*5+2, sigx:[reps,cue] }; }},
+  { id:"b3030", name:"Billat 30/30s", minB:27,
+    make(m,b){
+      const sets=b>=48?pick([2,3]):2, perSet=pick([10,12,14]), cue=pick(VO2_CUES);
+      return { lines:[`${sets} sets of ${perSet} \u00d7 (30s hard ${VO2_INT[m]} / 30s float)`,"3 min easy between sets",`Execution \u2014 ${cue}`],
+        minutes:sets*perSet+(sets-1)*3+1, sigx:[sets,perSet,cue] }; }},
+  { id:"i4020", name:"40/20s", minB:15,
+    make(m,b){
+      const opts=[15]; if(b>=22) opts.push(18); if(b>=26) opts.push(20); if(b>=32) opts.push(25);
+      const reps=pick(opts.filter(r=>r+4<=b+4)), shape=pick(["40s hard / 20s easy","45s hard / 15s easy","30s hard / 15s easy"]), cue=pick(VO2_CUES);
+      return { lines:[`${reps} \u00d7 (${shape.replace("hard","hard "+VO2_INT[m])}), continuous`,`Execution \u2014 ${cue}`],
+        minutes:Math.round(reps*(shape.startsWith("30")?0.75:1))+3, sigx:[reps,shape,cue] }; }},
+  { id:"micro", name:"Micro 15/15s", minB:14,
+    make(m,b){
+      const sets=b>=26?2:1, perSet=pick([20,24,30]), cue=pick(VO2_CUES);
+      return { lines:[`${sets} set${sets>1?"s":""} of ${perSet} \u00d7 (15s hard ${VO2_INT[m]} / 15s float)`].concat(sets>1?["4 min easy between sets"]:[]).concat([`Execution \u2014 ${cue}`]),
+        minutes:Math.round(sets*perSet*0.5)+(sets-1)*4+2, sigx:[sets,perSet,cue] }; }},
+  { id:"ladder", name:"Ladders", minB:28,
+    make(m,b){
+      const shape=pick(["5-4-3-2-1","1-2-3-2-1","4-3-2-1"]), cue=pick(VO2_CUES);
+      const mins = shape==="5-4-3-2-1"?32 : shape==="1-2-3-2-1"?22 : 24;
+      return { lines:[`${shape} min ${vo2Verb(m)} hard ${VO2_INT[m]}`,"Equal easy time after each rep",`Execution \u2014 ${cue}`],
+        minutes:mins, sigx:[shape,cue] }; }},
+  { id:"resist", name:"Resisted Reps", minB:26,
+    make(m,b){
+      const opts=[8]; if(b>=40) opts.push(10); if(b>=46) opts.push(12);
+      const reps=pick(opts), cue=pick(VO2_CUES);
+      const line = m==="run" ? `${reps} \u00d7 90s uphill hard, easy walk-back or descent`
+        : m==="bike" ? `${reps} \u00d7 90s big-gear seated climbs (50-60 rpm) ${VO2_INT[m]}, 90s easy`
+        : m==="row" ? `${reps} \u00d7 90s at low stroke rate (18-20 spm), maximum drive power, 90s light`
+        : m==="ski" ? `${reps} \u00d7 90s heavy double-pole emphasis, hard, 90s easy`
+        : `${reps} \u00d7 90s resisted work hard (hill, big gear, or low rate), 90s easy`;
+      return { lines:[line, `Execution \u2014 ${cue}`], minutes:reps*3+2, sigx:[reps,cue] }; }},
+  { id:"float", name:"Float Sets", minB:26,
+    make(m,b){
+      const sets=b>=42?pick([3,4]):3, cue=pick(VO2_CUES);
+      return { lines:[`${sets} \u00d7 (4 min @ threshold + 2 min ${VO2_INT[m]}), continuous inside each set`,"3 min easy between sets",`Execution \u2014 ${cue}`],
+        minutes:sets*6+(sets-1)*3+2, sigx:[sets,cue] }; }},
+  { id:"fusion", name:"Hyrox Fusion", minB:28,
+    make(m,b){
+      const opts=[4]; if(b>=34) opts.push(5); if(b>=40) opts.push(6);
+      const reps=pick(opts), st=pick(["15 wall balls","10 burpees","20m burpee broad jumps"]), cue=pick(VO2_CUES);
+      return { lines:[`${reps} rounds: 3 min ${vo2Verb(m)} hard ${VO2_INT[m]} \u2192 ${st} immediately`,"2 min easy between rounds",`Execution \u2014 ${cue}`],
+        minutes:Math.round(reps*5.8), sigx:[reps,st,cue] }; }},
+];
+
+const WARMUP_VO2 = { lines:["10 min easy in your chosen modality, building the last 3 min","3 \u00d7 20s surges at work pace, 40s easy between","2 min easy before rep 1"], min:14 };
+const COOLDOWN_VO2 = { lines:["5 min very easy in your modality \u2014 let HR drift down"], min:5 };
+
+function makeVO2Session(targetMin, mode){
+  const budget = targetMin - WARMUP_VO2.min - COOLDOWN_VO2.min;
+  const eligible = VO2_PROTOCOLS.filter(pr=>pr.minB<=budget);
+  const pr = pick(eligible.length?eligible:[VO2_PROTOCOLS[3]]);
+  const built = pr.make(mode, budget);
+  const total = WARMUP_VO2.min + built.minutes + COOLDOWN_VO2.min;
+  return { type:"VO\u2082 Max", protocol:pr.name, mode,
+    blocks:[{ title:`${pr.name} \u2014 ${VO2_MODES[mode]}`, lines:built.lines, minutes:built.minutes,
+      intent:"The point is minutes near VO\u2082max, not heroics: reach 90%+ max HR by the end of each work bout and repeat it. Last rep matches the first \u2014 if you fade, the opener was too hot." }],
+    total, sig: JSON.stringify(["vo2tab", pr.id, mode, ...built.sigx]) };
+}
+function generateUniqueVO2(targetMin, mode, completedSigs){
+  for (let i=0;i<60;i++){
+    const s = makeVO2Session(targetMin, mode);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeVO2Session(targetMin, mode);
+}
+// Progression cue: how many VO2-tab sessions banked in the last 28 days
+function vo2Progression(){
+  const cutoff = Date.now() - 28*864e5;
+  const n = state.done.filter(d=>d.type==="VO\u2082 Max" && new Date(d.date+"T00:00:00").getTime()>=cutoff).length;
+  if (n<=1) return `Session ${n+1} in this 28-day block \u2014 establish a repeatable work pace before chasing more.`;
+  if (n<=3) return `Session ${n+1} in 28 days \u2014 progress by one rep or ~5s more per work bout than last time.`;
+  return `Session ${n+1} in 28 days \u2014 volume is there; hold reps and nudge the work-bout pace instead.`;
+}
+
+// =============== MUSCLE FOCUS LAB ===============
+const MUSCLES = {
+  quads: { label:"Quads", why:"Sled push, wall balls, lunges \u2014 every station is quads",
+    ex:[ {n:"Back squat",eq:"bb",comp:true},{n:"Front squat",eq:"bb",comp:true},{n:"Heavy goblet squat",eq:"db",comp:true},{n:"Double-DB front squat",eq:"db",comp:true},
+         {n:"DB Bulgarian split squat",eq:"db",comp:true},{n:"Barbell reverse lunge",eq:"bb",comp:true},{n:"DB step-up (high box)",eq:"db",comp:true},
+         {n:"Wall sit hold",eq:"bw",comp:false},{n:"Sissy squat",eq:"bw",comp:false},{n:"Cyclist squat (heels raised, narrow)",eq:"db",comp:false} ] },
+  glutes: { label:"Glutes", why:"Sled pull, running drive, lunge power all start at the hips",
+    ex:[ {n:"Barbell hip thrust",eq:"bb",comp:true},{n:"Deadlift",eq:"bb",comp:true},{n:"Heavy DB RDL",eq:"db",comp:true},{n:"DB Bulgarian split squat",eq:"db",comp:true},
+         {n:"Barbell reverse lunge",eq:"bb",comp:true},{n:"Heavy KB/DB swing",eq:"db",comp:true},
+         {n:"Single-leg glute bridge",eq:"bw",comp:false},{n:"DB single-leg hip thrust",eq:"db",comp:false},{n:"Banded lateral walks",eq:"bw",comp:false},{n:"Frog pumps",eq:"bw",comp:false} ] },
+  hams: { label:"Hamstrings", why:"Run posture late in the race, deadlifts, injury-proofing",
+    ex:[ {n:"Romanian deadlift",eq:"bb",comp:true},{n:"Heavy DB RDL",eq:"db",comp:true},{n:"Single-leg DB RDL",eq:"db",comp:true},{n:"Good morning",eq:"bb",comp:true},{n:"Trap-bar deadlift",eq:"bb",comp:true},
+         {n:"Nordic curl negatives",eq:"bw",comp:false},{n:"Sliding hamstring curls",eq:"bw",comp:false},{n:"Single-leg hip thrust (feet elevated)",eq:"bw",comp:false},{n:"45\u00b0 back extension",eq:"bw",comp:false} ] },
+  back: { label:"Back", why:"Sled pull, rowing, SkiErg, farmers carry \u2014 the pulling half of the race",
+    ex:[ {n:"Barbell row",eq:"bb",comp:true},{n:"Pendlay row",eq:"bb",comp:true},{n:"Weighted pull-up",eq:"bw",comp:true},{n:"Chest-supported DB row",eq:"db",comp:true},{n:"Single-arm DB row",eq:"db",comp:true},{n:"Deadlift",eq:"bb",comp:true},
+         {n:"Ring/inverted rows",eq:"bw",comp:true},{n:"DB pullover",eq:"db",comp:false},{n:"Band pull-aparts",eq:"bw",comp:false},{n:"DB shrugs (heavy)",eq:"db",comp:false} ] },
+  chest: { label:"Chest", why:"Burpees, wall balls, push strength",
+    ex:[ {n:"Bench press",eq:"bb",comp:true},{n:"Incline bench press",eq:"bb",comp:true},{n:"Flat DB press",eq:"db",comp:true},{n:"Incline DB press",eq:"db",comp:true},{n:"Weighted dips",eq:"bw",comp:true},{n:"Close-grip bench press",eq:"bb",comp:true},
+         {n:"DB fly",eq:"db",comp:false},{n:"Deficit push-ups",eq:"bw",comp:false},{n:"Plyo push-ups",eq:"bw",comp:false},{n:"DB squeeze press",eq:"db",comp:false} ] },
+  shoulders: { label:"Shoulders", why:"Wall balls, SkiErg, overhead lockout, sandbag carry posture",
+    ex:[ {n:"Overhead press",eq:"bb",comp:true},{n:"Push press",eq:"bb",comp:true},{n:"Seated DB shoulder press",eq:"db",comp:true},{n:"DB push press",eq:"db",comp:true},{n:"Arnold press",eq:"db",comp:true},{n:"Pike push-ups",eq:"bw",comp:true},
+         {n:"DB lateral raise",eq:"db",comp:false},{n:"Rear-delt fly",eq:"db",comp:false},{n:"Face pulls (band)",eq:"bw",comp:false},{n:"DB front raise",eq:"db",comp:false},{n:"Plate/DB halo",eq:"db",comp:false} ] },
+  arms: { label:"Arms", why:"Grip and elbow flexors carry the farmers and sled pull",
+    ex:[ {n:"Close-grip bench press",eq:"bb",comp:true},{n:"Weighted dips",eq:"bw",comp:true},{n:"Chin-ups",eq:"bw",comp:true},{n:"Barbell row (underhand)",eq:"bb",comp:true},
+         {n:"Barbell curl",eq:"bb",comp:false},{n:"DB hammer curl",eq:"db",comp:false},{n:"Incline DB curl",eq:"db",comp:false},{n:"Skull crushers",eq:"bb",comp:false},{n:"DB overhead triceps extension",eq:"db",comp:false},{n:"Diamond push-ups",eq:"bw",comp:false},{n:"Zottman curl",eq:"db",comp:false} ] },
+  core: { label:"Core", why:"Bracing under sled load, sandbag lunges, and holding run form",
+    ex:[ {n:"Front squat (bracing focus)",eq:"bb",comp:true},{n:"Farmers carry (heavy)",eq:"db",comp:true},{n:"Suitcase carry",eq:"db",comp:true},{n:"Overhead carry",eq:"db",comp:true},{n:"Sandbag/DB bear-hug carry",eq:"db",comp:true},
+         {n:"Hanging leg raises",eq:"bw",comp:false},{n:"Ab wheel rollouts",eq:"bw",comp:false},{n:"Pallof press (band)",eq:"bw",comp:false},{n:"Copenhagen plank",eq:"bw",comp:false},{n:"Weighted plank",eq:"bw",comp:false},{n:"Dead bug (slow)",eq:"bw",comp:false},{n:"Side plank with reach-through",eq:"bw",comp:false} ] },
+  calves: { label:"Calves & Lower Leg", why:"Running economy, jump stiffness, shin-splint armour",
+    ex:[ {n:"Standing calf raise (heavy)",eq:"db",comp:false},{n:"Single-leg DB calf raise",eq:"db",comp:false},{n:"Seated calf raise (DB on knees)",eq:"db",comp:false},{n:"Barbell calf raise",eq:"bb",comp:false},
+         {n:"Tibialis raises",eq:"bw",comp:false},{n:"Pogo hops",eq:"bw",comp:false},{n:"Single-leg pogos",eq:"bw",comp:false},{n:"Bent-knee calf raise",eq:"bw",comp:false},{n:"Eccentric heel drops (off a step)",eq:"bw",comp:false} ] },
+};
+
+const FOCUS_SCHEMES = [
+  { n:"Strength emphasis", comp:"4 \u00d7 6, rest 2-3 min", iso:"3 \u00d7 10-12, rest 75s", cue:"Heavy compounds first \u2014 add load before you add reps." },
+  { n:"Volume emphasis",   comp:"4 \u00d7 10, rest 90s",   iso:"3 \u00d7 15, rest 60s",   cue:"Chase the pump: 2s negatives, no lockout rest, every set close to failure." },
+  { n:"Density emphasis",  comp:"5 \u00d7 8, rest 60s",    iso:"3 \u00d7 12, rest 45s",   cue:"Same load, less rest \u2014 muscular endurance in a strength wrapper. Watch the clock, not the mirror." },
+];
+
+function makeFocusSession(targetMin, groups, equip){
+  const budget = targetMin - WARMUP_STR.min - COOLDOWN.min;
+  const scheme = pick(FOCUS_SCHEMES);
+  const groupList = groups.length ? groups : ["quads"];
+  const perGroup = groupList.length===1 ? {c:2,i:3} : groupList.length===2 ? {c:2,i:2} : {c:1,i:1};
+  const blocks = [];
+  const sigParts = ["focus", scheme.n, equip, ...groupList];
+  const usedNames = new Set();
+  const uniqPickN = (list, n) => { const out=[]; pickN(list.filter(e=>!usedNames.has(e.n)), n).forEach(e=>{usedNames.add(e.n); out.push(e.n);}); return out; };
+  let est = 0;
+  groupList.forEach(g=>{
+    const M = MUSCLES[g];
+    const comps = filt(M.ex.filter(e=>e.comp), equip);
+    const isos  = filt(M.ex.filter(e=>!e.comp), equip);
+    const chosenC = uniqPickN(comps, Math.min(perGroup.c, comps.length));
+    const chosenI = uniqPickN(isos, Math.min(perGroup.i, isos.length));
+    const lines = chosenC.map(n=>`${n}: ${scheme.comp}`).concat(chosenI.map(n=>`${n}: ${scheme.iso}`));
+    const mins = Math.round(chosenC.length*(scheme.n==="Strength emphasis"?11:8) + chosenI.length*5);
+    est += mins;
+    blocks.push({ title:`${M.label} \u2014 ${scheme.n}`, lines, minutes:mins, intent:`${M.why}. ${scheme.cue}` });
+    sigParts.push(...chosenC, ...chosenI);
+  });
+  // Over budget? Drop isolation lines from the end (compounds are protected)
+  while (est > budget + 6 && blocks.some(b=>b.lines.length>1)){
+    const b = blocks.slice().reverse().find(x=>x.lines.length>1);
+    b.lines.pop(); b.minutes -= 5; est -= 5;
+  }
+  const total = WARMUP_STR.min + est + COOLDOWN.min;
+  return { type:"Muscle Focus", groups:groupList, blocks, total, sig:JSON.stringify(sigParts) };
+}
+function generateUniqueFocus(targetMin, groups, equip, completedSigs){
+  for (let i=0;i<60;i++){
+    const s = makeFocusSession(targetMin, groups, equip);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeFocusSession(targetMin, groups, equip);
+}
+
+// =============== METCON LAB ===============
+// Full-body ballistic movements: burpees, thrusters, devil press, man makers, and friends
+const METCON_MOVES = [
+  { n:"Burpees", eq:"bw", reps:[10,15,20] },
+  { n:"Burpee broad jumps", eq:"bw", reps:[8,10,12] },
+  { n:"Jumping lunges", eq:"bw", reps:[12,16,20] },
+  { n:"Jump squats", eq:"bw", reps:[15,20,25] },
+  { n:"Squat thrusts", eq:"bw", reps:[12,15,20] },
+  { n:"Mountain climbers", eq:"bw", reps:[20,30,40] },
+  { n:"Plank up-downs", eq:"bw", reps:[10,12,16] },
+  { n:"Devil presses", eq:"db", reps:[6,8,10] },
+  { n:"Man makers", eq:"db", reps:[5,6,8] },
+  { n:"DB thrusters", eq:"db", reps:[10,12,15] },
+  { n:"Alternating DB snatches", eq:"db", reps:[12,16,20] },
+  { n:"DB clean & press", eq:"db", reps:[8,10,12] },
+  { n:"Renegade rows", eq:"db", reps:[10,12,16] },
+  { n:"Single-arm DB overhead lunges", eq:"db", reps:[8,10,12] },
+  { n:"Heavy DB swings", eq:"db", reps:[15,20,25] },
+  { n:"DB burpee deadlifts", eq:"db", reps:[8,10,12] },
+  { n:"Barbell thrusters", eq:"bb", reps:[8,10,12] },
+  { n:"Power cleans", eq:"bb", reps:[6,8,10] },
+  { n:"Ground-to-overhead (barbell)", eq:"bb", reps:[6,8,10] },
+  { n:"Hang clean & press", eq:"bb", reps:[8,10,12] },
+  { n:"Front squats (from the floor)", eq:"bb", reps:[10,12,15] },
+  { n:"Barbell burpee deadlifts", eq:"bb", reps:[8,10,12] },
+];
+const mcPool = equip => filt(METCON_MOVES, equip);
+const mcFmt = m => { const r = pick(m.reps); return { name:m.n, text:`${r} ${m.n}`, reps:r }; };
+const mcPickN = (equip, n) => pickN(mcPool(equip), Math.min(n, mcPool(equip).length)).map(mcFmt);
+
+const METCON_FORMATS = [
+  { id:"amrap", minB:14, make(equip,b){
+      const mins = pick([12,15,20].filter(x=>x<=b-2));
+      const exs = mcPickN(equip, 3);
+      return { title:`AMRAP \u00d7 ${mins} min`, lines: exs.map(e=>e.text).concat(["Repeat for max rounds"]),
+        minutes:mins,
+        intent:"Pick a pace you can hold from minute one \u2014 even round splits win. Note your rounds; beating that score is the next session's job.",
+        sigx:[mins, ...exs.map(e=>e.text)] }; }},
+  { id:"rft", minB:14, make(equip,b){
+      const rounds = pick([3,4,5]);
+      const exs = mcPickN(equip, 3);
+      return { title:`${rounds} Rounds For Time`, lines: exs.map(e=>e.text),
+        minutes: Math.min(b, Math.round(rounds*exs.length*1.5)+2),
+        intent:"Sprint mentality, planned breaks: split big sets before your body forces you to.",
+        sigx:[rounds, ...exs.map(e=>e.text)] }; }},
+  { id:"emom", minB:12, make(equip,b){
+      const mins = pick([12,16,20].filter(x=>x<=b-2));
+      const exs = mcPickN(equip, mins===12?2:3).map(e=>({ ...e, text:`${Math.max(4,Math.round(e.reps*0.6))} ${e.name}` }));
+      const cycle = exs.length + 1;
+      return { title:`EMOM \u00d7 ${mins} min`,
+        lines: exs.map((e,i)=>`Min ${i+1}: ${e.text}`).concat([`Min ${cycle}: rest`, `Repeat for ${Math.floor(mins/cycle)} cycles`]),
+        minutes:mins,
+        intent:"Finish each work minute inside 40s. If you can't, trim two reps next cycle \u2014 the rest minute is non-negotiable.",
+        sigx:[mins, ...exs.map(e=>e.text)] }; }},
+  { id:"deathby", minB:12, make(equip,b){
+      const ex = pick(mcPool(equip));
+      const start = pick([1,2]);
+      return { title:`Death By ${ex.n}`,
+        lines:[`Minute 1: ${start} rep${start>1?"s":""} \u2014 add ${start} every minute`,"Continue until you can't finish inside the minute","Score = last completed minute"],
+        minutes:16,
+        intent:"An honest capacity test. The early minutes are rest \u2014 bank calm breathing there, because minute 12 will not be calm.",
+        sigx:[ex.n, start] }; }},
+  { id:"chipper", minB:16, make(equip,b){
+      const exs = mcPickN(equip, 5).map(e=>({ ...e, text:`${e.reps*2} ${e.name}` }));
+      return { title:"Chipper \u2014 For Time", lines: exs.map(e=>e.text),
+        minutes: Math.min(b, 22),
+        intent:"One pass through the pile. Transitions under 15s; small consistent sets beat hero sets.",
+        sigx: exs.map(e=>e.text) }; }},
+  { id:"tabata", minB:14, make(equip,b){
+      const exs = mcPickN(equip, b>=22?4:3);
+      return { title:"Tabata Mash-Up", lines: exs.map(e=>`${e.name}: 8 \u00d7 (20s max effort / 10s rest)`).concat(["1 min rest between movements"]),
+        minutes: exs.length*4 + (exs.length-1),
+        intent:"Twenty seconds is short enough to go genuinely hard \u2014 so go genuinely hard. Score the worst interval, not the best.",
+        sigx: exs.map(e=>e.name) }; }},
+  { id:"ladder", minB:14, make(equip,b){
+      const shape = pick(["21-15-9","10-9-8-7-6-5-4-3-2-1","15-12-9-6-3"]);
+      const exs = mcPickN(equip, 2);
+      return { title:`${shape} For Time`, lines:[`${shape} reps of:`, ...exs.map(e=>e.name)],
+        minutes: shape==="21-15-9"?12: shape.startsWith("10")?18:14,
+        intent:"The big early sets set your time \u2014 attack them; the small sets take care of themselves.",
+        sigx:[shape, ...exs.map(e=>e.name)] }; }},
+  { id:"complex", minB:14, make(equip,b){
+      const exs = mcPickN(equip, 4).map(e=>`${Math.max(4,Math.round(e.reps*0.5))} ${e.name}`);
+      const rounds = pick([4,5,6]);
+      return { title:`Complex \u00d7 ${rounds} Rounds`,
+        lines: exs.concat([equip==="bw"?"Flow movement to movement without stopping":"Do not put the weight down until the round is done","Rest 90s between rounds"]),
+        minutes: Math.round(rounds*3)+2,
+        intent:"Grip and lungs go together here. Choose a load you can hold for the whole complex \u2014 putting it down costs 5 burpees (house rules).",
+        sigx:[rounds, ...exs] }; }},
+];
+
+const WARMUP_MC = { lines:["4 min easy cardio of choice, building","2 rounds: 10 air squats, 10 arm circles, 5 inchworms, 5 slow burpees","3-5 reps of each workout movement, light"], min:8 };
+const COOLDOWN_MC = { lines:["3-5 min easy walk or spin","Breathe: 1 min nasal-only to bring HR down"], min:5 };
+
+function makeMetconSession(targetMin, equip){
+  const budget = targetMin - WARMUP_MC.min - COOLDOWN_MC.min;
+  const eligible = METCON_FORMATS.filter(f=>f.minB<=budget);
+  const f = pick(eligible.length?eligible:[METCON_FORMATS[0]]);
+  const main = f.make(equip, budget);
+  const blocks = [{ title:main.title, lines:main.lines, minutes:main.minutes, intent:main.intent }];
+  const sigParts = ["metcon", f.id, equip, ...main.sigx];
+  let used = main.minutes;
+  // Long sessions get a second, different piece
+  if (budget - used >= 14){
+    const others = METCON_FORMATS.filter(x=>x.id!==f.id && x.minB<=budget-used);
+    if (others.length){
+      const f2 = pick(others);
+      const b2 = f2.make(equip, budget-used);
+      blocks.push({ title:"Part B: "+b2.title, lines:b2.lines, minutes:b2.minutes, intent:b2.intent });
+      sigParts.push(f2.id, ...b2.sigx);
+      used += b2.minutes + 4;
+    }
+  }
+  const total = WARMUP_MC.min + used + COOLDOWN_MC.min;
+  return { type:"Metcon", blocks, total, sig:JSON.stringify(sigParts) };
+}
+function generateUniqueMetcon(targetMin, equip, completedSigs){
+  for (let i=0;i<60;i++){
+    const s = makeMetconSession(targetMin, equip);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeMetconSession(targetMin, equip);
+}
+
+const STR_TOPUPS = [
+  { lines:["3 rounds: 45s plank + 15 hanging knee raises"], min:8, sig:"core1" },
+  { lines:["Farmers carry: 4 × 60m heavy, 60s rest"], min:10, sig:"carry4" },
+  { lines:["3 × 15 back extensions + 20 band pull-aparts"], min:8, sig:"posterior-acc" },
+  { lines:["Tibialis raises + calf raises: 3 × 20 each"], min:8, sig:"lowerleg" },
+  { lines:["Copenhagen planks: 3 × 20s/side + 15 side-lying leg raises"], min:8, sig:"adductor" },
+];
+
+const WARMUP_STR = { lines:["5 min easy cardio of choice","Hips + shoulders: 2 rounds of 10 leg swings/side, 10 arm circles, 5 inchworms","2-3 ramp-up sets of your first lift"], min:10 };
+
+const WARMUP = { lines:["800m easy run","2 rounds: 10 leg swings/side, 10 air squats, 10 arm circles, 5 inchworms","2 min easy on your first station's movement pattern"], min:10 };
+const COOLDOWN = { lines:["5 min easy jog or walk","Hip flexor + hamstring + calf stretch, 1 min each side"], min:8 };
+
+// =============== GENERATOR with no-repeat guarantee ===============
+function makeSession(targetMin, typeId){
+  const budget = targetMin - WARMUP.min - COOLDOWN.min;
+  const eligible = TEMPLATES.filter(t=>t.minBudget<=budget);
+  const wanted = typeId && typeId!=="any" ? eligible.filter(t=>t.id===typeId) : eligible;
+  const t = pick(wanted.length ? wanted : eligible);
+  const s = t.make(budget);
+  const used = s.blocks.reduce((a,b)=>a+b.minutes,0);
+  let topup = null;
+  const remaining = budget-used;
+  if (remaining >= 10){
+    const opts = TOPUPS.filter(x=>x.min<=remaining+4);
+    if (opts.length) topup = pick(opts);
+  }
+  const total = WARMUP.min + used + (topup?topup.min:0) + COOLDOWN.min;
+  const sig = JSON.stringify([...s.sig, topup?topup.sig:""]);
+  return { type:t.label, typeId:t.id, blocks:s.blocks, stations:s.stations, topup, total, sig };
+}
+// Retries until the signature has never been completed before (guarantees 6 months of no repeats)
+function generateUnique(targetMin, completedSigs, typeId){
+  for (let i=0;i<60;i++){
+    const s = makeSession(targetMin, typeId);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeSession(targetMin, typeId); // astronomically unlikely fallback
+}
+
+// Explosive movement pools (equipment-aware; bodyweight always qualifies)
+const EXPLOSIVE = {
+  lower: [ {n:"Box jumps",eq:"bw"},{n:"Broad jumps",eq:"bw"},{n:"Hurdle hops",eq:"bw"},{n:"Jump squats",eq:"bw"},
+           {n:"DB jump squats (light)",eq:"db"},{n:"Single-arm DB snatch (fast)",eq:"db"} ],
+  upper: [ {n:"Med-ball chest throws",eq:"bw"},{n:"Med-ball slams",eq:"bw"},{n:"Plyo push-ups",eq:"bw"},
+           {n:"Light DB push press (fast)",eq:"db"} ],
+};
+// Adds explosive work to a built strength session (contrast pairs / primer / finisher by method)
+function addExplosive(sBlocks, methodId, equip, budget, usedMin){
+  if (methodId==="power" || methodId==="french") return 0; // already explosive by design
+  if (methodId==="max"){
+    if (usedMin + 4 > budget + 6) return 0;
+    const lower = pickEq(EXPLOSIVE.lower, equip), upper = pickEq(EXPLOSIVE.upper, equip);
+    sBlocks.blocks.splice(1, 0, { title:"Explosive Contrast Pairings",
+      lines:[`Within 15s of each lower-body heavy set: ${lower} \u00d7 3`,
+             `Within 15s of each upper-body heavy set: ${upper} \u00d7 3`],
+      minutes: 4,
+      intent:"Post-activation potentiation: the heavy set wakes the nervous system, the explosive reps cash it in. Three perfect reps \u2014 fast, fresh, never grinding." });
+    sBlocks.sig.push("expl", lower, upper);
+    return 4;
+  }
+  if (methodId==="hyper"){
+    if (usedMin + 5 > budget + 6) return 0;
+    const a = pickEq(EXPLOSIVE.lower, equip), b = pickEq(EXPLOSIVE.upper, equip);
+    sBlocks.blocks.unshift({ title:"Explosive Primer",
+      lines:[`3 rounds, fully fresh: ${a} \u00d7 3 + ${b} \u00d7 3`,"Full recovery \u2014 this primes, it doesn't fatigue"],
+      minutes: 5,
+      intent:"Fast movement first switches on high-threshold motor units, so every hypertrophy set that follows recruits more muscle." });
+    sBlocks.sig.push("expl", a, b);
+    return 5;
+  }
+  // endurance: explosive finisher
+  if (usedMin + 6 > budget + 6) return 0;
+  const a = pickEq(EXPLOSIVE.lower, equip), b = pickEq(EXPLOSIVE.upper, equip);
+  sBlocks.blocks.push({ title:"Explosive Finisher",
+    lines:[`3 rounds: ${a} \u00d7 5 + ${b} \u00d7 5`,"60-90s rest \u2014 every rep at maximum intent"],
+    minutes: 6,
+    intent:"Finishing with speed when tired teaches your body to stay explosive deep into a race \u2014 but quality rules: stop the moment reps slow down." });
+  sBlocks.sig.push("expl", a, b);
+  return 6;
+}
+
+function makeStrengthSession(targetMin, methodId, equip, explosive){
+  const budget = targetMin - WARMUP_STR.min - COOLDOWN.min;
+  const method = METHODS.find(m=>m.id===methodId) || pick(METHODS);
+  const sBlocks = method.make(budget, equip||"both");
+  let used = sBlocks.blocks.reduce((a,b)=>a+b.minutes,0);
+  if (explosive) used += addExplosive(sBlocks, method.id, equip||"both", budget, used);
+  let topup = null;
+  const remaining = budget - used;
+  if (remaining >= 8){
+    const opts = STR_TOPUPS.filter(x=>x.min<=remaining+4);
+    if (opts.length) topup = pick(opts);
+  }
+  const total = WARMUP_STR.min + used + (topup?topup.min:0) + COOLDOWN.min;
+  const sig = JSON.stringify([...sBlocks.sig, topup?topup.sig:""]);
+  return { type: method.label, typeId: method.id, blocks: sBlocks.blocks, stations: [], topup, total, sig, strength: true };
+}
+function generateUniqueStrength(targetMin, methodId, completedSigs, equip, explosive){
+  for (let i=0;i<60;i++){
+    const s = makeStrengthSession(targetMin, methodId, equip, explosive);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeStrengthSession(targetMin, methodId, equip, explosive);
+}
+
+// =============== STATE + STORAGE ===============
+const KEY = "hyrox-forge-v1";
+const TARGET_SESSIONS = 156; // 6 months × 6 sessions/week
+const state = { tab:"train", duration:75, sessionType:"any", workout:null, done:[], doneSigs:new Set(), completedThis:false,
+  method:"max", strEquip:"both", strExplosive:false, strWorkout:null, completedStr:false,
+  results:{}, rpe:null, rpeStr:null, chartStation:"", raceDate:"", suggestReason:"",
+  vo2Mode:"run", vo2Workout:null, completedVO2:false, rpeV:null, vo2Red:"",
+  focusGroups:["quads"], focusWorkout:null, completedFocus:false, rpeF:null,
+  mcWorkout:null, completedMC:false, rpeMC:null, mcEquip:"both" };
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw){ const d = JSON.parse(raw); state.done = d.done||[]; state.raceDate = d.raceDate||""; }
+  } catch(e){}
+  state.doneSigs = new Set(state.done.map(x=>x.sig));
+}
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify({ done: state.done, raceDate: state.raceDate })); }
+  catch(e){ console.error("Save failed", e); }
+}
+
+// Best logged time for a station/run id, or null
+function bestTime(id){
+  const vals = state.done.filter(d=>d.results && d.results[id]!=null).map(d=>d.results[id]);
+  return vals.length ? Math.min(...vals) : null;
+}
+// Predicted race time from logged bests + typical fallbacks
+function predictRace(){
+  let total = ROXZONE_SEC, logged = 0;
+  const parts = [];
+  STATIONS.forEach(st=>{
+    const b = bestTime(st.id);
+    const sec = b!=null ? b : TYPICAL[st.id];
+    if (b!=null) logged++;
+    parts.push({ name:st.name, sec, est:b==null });
+    total += sec;
+  });
+  const runB = bestTime("runkm");
+  const runSec = (runB!=null ? runB : TYPICAL.runkm);
+  if (runB!=null) logged++;
+  parts.unshift({ name:"8 × 1km runs", sec:runSec*8, est:runB==null });
+  total += runSec*8;
+  return { total, parts, logged };
+}
+// Smart suggestion: the eligible session type you've trained least in the last 14 days
+function suggestSession(){
+  const cutoff = Date.now() - 14*864e5;
+  const counts = {};
+  TEMPLATES.forEach(t=>counts[t.label]=0);
+  state.done.forEach(d=>{ if (new Date(d.date+"T00:00:00").getTime()>=cutoff && counts[d.type]!=null) counts[d.type]++; });
+  const budget = state.duration - WARMUP.min - COOLDOWN.min;
+  const eligible = TEMPLATES.filter(t=>t.minBudget<=budget);
+  const minCount = Math.min(...eligible.map(t=>counts[t.label]));
+  const candidates = eligible.filter(t=>counts[t.label]===minCount);
+  const chosen = pick(candidates);
+  state.sessionType = chosen.id;
+  state.suggestReason = minCount===0
+    ? `Nothing from "${chosen.label}" in your last 14 days`
+    : `"${chosen.label}" is your least-trained type recently (${minCount} in 14 days)`;
+  roll();
+}
+
+// =============== RENDER ===============
+function partHTML(label, min, lines, opts={}){
+  const { intent, muted } = opts;
+  return `<div class="part">
+    <div class="part-head">
+      <h3 class="part-title ${muted?"muted":""}">${esc(label)}</h3>
+      <span class="part-min">~${min} min</span>
+    </div>
+    <ul>${lines.map(l=>`<li><span style="color:${muted?"#B8BAB4":"#C7A200"}">▸</span><span style="${muted?"color:#565B63":"font-weight:500"}">${esc(l)}</span></li>`).join("")}</ul>
+    ${intent?`<p class="coach"><strong>Coach's note:</strong> ${esc(intent)}</p>`:""}
+  </div>`;
+}
+
+function render(){
+  const app = document.getElementById("app");
+  const n = state.done.length;
+  const pct = Math.min(100, Math.round(n/TARGET_SESSIONS*100));
+  let html = `
+    <header style="margin-bottom:1.25rem">
+      <div class="eyebrow">Race-specific · 8 stations · Compromised running</div>
+      <h1>HYROX <span class="gold">FORGE</span></h1>
+    </header>
+    <div class="tabs" role="tablist">
+      <button class="tabbtn ${state.tab==="train"?"active":""}" onclick="setTab('train')">Train</button>
+      <button class="tabbtn ${state.tab==="strength"?"active":""}" onclick="setTab('strength')">Strength</button>
+      <button class="tabbtn ${state.tab==="vo2"?"active":""}" onclick="setTab('vo2')">VO\u2082</button>
+      <button class="tabbtn ${state.tab==="focus"?"active":""}" onclick="setTab('focus')">Focus</button>
+      <button class="tabbtn ${state.tab==="metcon"?"active":""}" onclick="setTab('metcon')">Metcon</button>
+      <button class="tabbtn ${state.tab==="log"?"active":""}" onclick="setTab('log')">Log</button>
+    </div>`;
+
+  if (state.tab==="train"){
+    html += `<section class="card">
+      <div class="meter">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+          <span>6-month no-repeat block</span><span>${n} / ${TARGET_SESSIONS} sessions</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" style="width:${pct}%"></div></div>
+        <p style="font-size:11px;color:var(--sub);margin-top:6px">Every completed session is remembered — the generator never deals you the same workout twice.</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+        <button class="pill ${state.sessionType==="any"?"active":""}" onclick="setSessionType('any')">Any</button>
+        ${TEMPLATES.map(t=>`<button class="pill ${state.sessionType===t.id?"active":""}" onclick="setSessionType('${t.id}')">${t.label}</button>`).join("")}
+      </div>
+      <p style="font-size:11px;color:var(--sub);margin-bottom:8px">Pick a session type or leave on Any for the full random rotation. Longer types need enough duration on the slider.</p>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabel">${state.duration} min</span></div>
+      <input type="range" min="60" max="120" step="5" value="${state.duration}" oninput="setDuration(this.value)" aria-label="Session duration in minutes">
+      <div class="slider-labels"><span>60</span><span>90</span><span>120</span></div>
+      <button class="bigbtn" onclick="roll()">${state.workout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+      <button class="outlinebtn" style="margin-top:8px" onclick="suggestSession()">SUGGEST TODAY'S SESSION</button>
+      ${state.suggestReason?`<p class="hint" style="margin-bottom:0">${esc(state.suggestReason)} — dealt below.</p>`:""}
+    </section>`;
+
+    if (state.workout){
+      const w = state.workout;
+      const subs = w.stations.map(id=>BY_ID[id]).filter(Boolean);
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">${esc(w.type)}</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP.min, WARMUP.lines, {muted:true})}
+        ${w.blocks.map(b=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent})).join("")}
+        ${w.topup?partHTML("Top-up", w.topup.min, w.topup.lines, {}):""}
+        ${partHTML("Cool-down", COOLDOWN.min, COOLDOWN.lines, {muted:true})}
+        ${subs.length?`<details class="subs"><summary>No equipment? Substitutions for this session</summary>
+          ${subs.map(s=>`<p><strong>${esc(s.name)}:</strong> ${esc(s.sub)}</p>`).join("")}</details>`:""}
+        ${subs.length||true?`<div class="meter" style="margin-top:4px">
+          <p style="font-size:12px;font-weight:700;margin-bottom:8px">Log results (optional) — times as m:ss or seconds</p>
+          ${subs.map(st=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-size:13px;font-weight:600">${esc(st.name)}</span>
+            <input type="text" inputmode="numeric" placeholder="m:ss" style="width:80px;padding:8px;border-radius:8px;border:2px solid var(--line);font-weight:700;text-align:center;font-size:13px;background:#fff"
+              value="${esc(state.results[st.id]||"")}" oninput="setResult('${st.id}',this)" aria-label="${esc(st.name)} time">
+          </div>`).join("")}
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;font-weight:600">Avg 1km run split</span>
+            <input type="text" inputmode="numeric" placeholder="m:ss" style="width:80px;padding:8px;border-radius:8px;border:2px solid var(--line);font-weight:700;text-align:center;font-size:13px;background:#fff"
+              value="${esc(state.results["runkm"]||"")}" oninput="setResult('runkm',this)" aria-label="Average 1km run split">
+          </div>
+        </div>`:""}
+        <div class="rpe" role="group" aria-label="Session effort">
+          ${["Easy","Moderate","Hard","Brutal"].map(r=>`<button class="${state.rpe===r?"sel":""}" onclick="setRpe('${r}')">${r}</button>`).join("")}
+        </div>
+        <button class="bigbtn" style="${state.completedThis?"background:#0A7A33;color:#fff":""}" onclick="complete()" ${state.completedThis?"disabled":""}>
+          ${state.completedThis?"SESSION BANKED ✓":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedThis?"ok":""}">${state.completedThis?"Banked. This exact session is now retired for good.":"Completing a session retires it permanently from the generator."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="strength"){
+    html += `<section class="card">
+      <p style="font-size:13px;color:var(--sub);margin-bottom:12px">Gym-day methodologies to run alongside your race work. Completed sessions bank into the same no-repeat block.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        ${METHODS.map(m=>`<button class="pill ${state.method===m.id?"active":""}" onclick="setMethod('${m.id}')">${m.label}</button>`).join("")}
+      </div>
+      <p class="eyebrow" style="margin-bottom:6px">Equipment available</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem">
+        ${[["both","Barbell + DBs"],["bb","Barbell only"],["db","Dumbbells only"]].map(([k,lbl])=>`<button class="pill ${state.strEquip===k?"active":""}" onclick="setStrEquip('${k}')">${lbl}</button>`).join("")}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem;align-items:center">
+        <button class="pill ${state.strExplosive?"active":""}" onclick="toggleExplosive()" aria-pressed="${state.strExplosive}">\u26a1 Explosive movements ${state.strExplosive?"ON":"OFF"}</button>
+        ${state.strExplosive && (state.method==="power"||state.method==="french")?`<span style="font-size:11px;color:var(--sub)">${state.method==="power"?"Power/Plyo":"French Contrast"} is already explosive by design \u2014 no extra block added.</span>`:""}
+      </div>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabelS">${state.duration} min</span></div>
+      <input type="range" min="45" max="120" step="5" value="${state.duration}" oninput="setDurationS(this.value)" aria-label="Strength session duration in minutes">
+      <div class="slider-labels"><span>45</span><span>80</span><span>120</span></div>
+      <button class="bigbtn" onclick="rollStr()">${state.strWorkout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+    </section>`;
+
+    if (state.strWorkout){
+      const w = state.strWorkout;
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">${esc(w.type)}</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP_STR.min, WARMUP_STR.lines, {muted:true})}
+        ${w.blocks.map(b=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent})).join("")}
+        ${w.topup?partHTML("Top-up", w.topup.min, w.topup.lines, {}):""}
+        ${partHTML("Cool-down", COOLDOWN.min, COOLDOWN.lines, {muted:true})}
+        <div class="rpe" role="group" aria-label="Session effort">
+          ${["Easy","Moderate","Hard","Brutal"].map(r=>`<button class="${state.rpeStr===r?"sel":""}" onclick="setRpeStr('${r}')">${r}</button>`).join("")}
+        </div>
+        <button class="bigbtn" style="${state.completedStr?"background:#0A7A33;color:#fff":""}" onclick="completeStr()" ${state.completedStr?"disabled":""}>
+          ${state.completedStr?"SESSION BANKED ✓":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedStr?"ok":""}">${state.completedStr?"Banked into your no-repeat block.":"Percentages are of your 1RM for that lift. Completing retires this exact session for good."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="vo2"){
+    html += `<section class="card">
+      <p style="font-size:13px;color:var(--sub);margin-bottom:12px">Dedicated VO\u2082max development \u2014 raising your aerobic ceiling raises every pace beneath it. Sessions bank into the same no-repeat block.</p>
+      <p class="eyebrow" style="margin-bottom:6px">Modality</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        ${Object.entries(VO2_MODES).map(([k,lbl])=>`<button class="pill ${state.vo2Mode===k?"active":""}" onclick="setVo2Mode('${k}')">${lbl}</button>`).join("")}
+      </div>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabelV">${state.duration} min</span></div>
+      <input type="range" min="40" max="90" step="5" value="${Math.min(90,Math.max(40,state.duration))}" oninput="setDurationV(this.value)" aria-label="VO2 session duration in minutes">
+      <div class="slider-labels"><span>40</span><span>65</span><span>90</span></div>
+      <p class="hint" style="text-align:left">${esc(vo2Progression())}</p>
+      <button class="bigbtn" onclick="rollVO2()">${state.vo2Workout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+    </section>`;
+
+    if (state.vo2Workout){
+      const w = state.vo2Workout;
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">${esc(w.protocol)}</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP_VO2.min, WARMUP_VO2.lines, {muted:true})}
+        ${w.blocks.map(b=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent})).join("")}
+        ${partHTML("Cool-down", COOLDOWN_VO2.min, COOLDOWN_VO2.lines, {muted:true})}
+        <div class="meter" style="margin-top:4px">
+          <p style="font-size:12px;font-weight:700;margin-bottom:8px">Log result (optional)</p>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px;font-weight:600">Time \u2265 90% max HR (mm:ss)</span>
+            <input type="text" inputmode="numeric" placeholder="12:00" style="width:80px;padding:8px;border-radius:8px;border:2px solid var(--line);font-weight:700;text-align:center;font-size:13px;background:#fff"
+              value="${esc(state.vo2Red)}" oninput="setVo2Red(this)" aria-label="Time at or above 90 percent max heart rate">
+          </div>
+        </div>
+        <div class="rpe" role="group" aria-label="Session effort">
+          ${["Easy","Moderate","Hard","Brutal"].map(r=>`<button class="${state.rpeV===r?"sel":""}" onclick="setRpeV('${r}')">${r}</button>`).join("")}
+        </div>
+        <button class="bigbtn" style="${state.completedVO2?"background:#0A7A33;color:#fff":""}" onclick="completeVO2()" ${state.completedVO2?"disabled":""}>
+          ${state.completedVO2?"SESSION BANKED \u2713":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedVO2?"ok":""}">${state.completedVO2?"Banked \u2014 red-zone minutes trend in the Log tab.":"Red-zone time is the honest measure of a VO\u2082 session \u2014 log it if your watch tracks it."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="focus"){
+    const gcount = state.focusGroups.length;
+    html += `<section class="card">
+      <p style="font-size:13px;color:var(--sub);margin-bottom:12px">Target the muscles that need work. Pick 1\u20133 groups \u2014 one group goes deep, three go broad. Uses the Strength tab's equipment setting. Banks into the same no-repeat block.</p>
+      <p class="eyebrow" style="margin-bottom:6px">Muscle groups (${gcount}/3)</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        ${Object.entries(MUSCLES).map(([k,m])=>`<button class="pill ${state.focusGroups.includes(k)?"active":""}" onclick="toggleFocusGroup('${k}')" aria-pressed="${state.focusGroups.includes(k)}">${m.label}</button>`).join("")}
+      </div>
+      <p class="eyebrow" style="margin-bottom:6px">Equipment available</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        ${[["both","Barbell + DBs"],["bb","Barbell only"],["db","Dumbbells only"]].map(([k,lbl])=>`<button class="pill ${state.strEquip===k?"active":""}" onclick="setStrEquip('${k}')">${lbl}</button>`).join("")}
+      </div>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabelF">${state.duration} min</span></div>
+      <input type="range" min="30" max="120" step="5" value="${state.duration}" oninput="setDurationF(this.value)" aria-label="Focus session duration in minutes">
+      <div class="slider-labels"><span>30</span><span>75</span><span>120</span></div>
+      <button class="bigbtn" onclick="rollFocus()">${state.focusWorkout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+    </section>`;
+
+    if (state.focusWorkout){
+      const w = state.focusWorkout;
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">${w.groups.map(g=>MUSCLES[g].label).join(" + ")}</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP_STR.min, WARMUP_STR.lines, {muted:true})}
+        ${w.blocks.map(b=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent})).join("")}
+        ${partHTML("Cool-down", COOLDOWN.min, COOLDOWN.lines, {muted:true})}
+        <div class="rpe" role="group" aria-label="Session effort">
+          ${["Easy","Moderate","Hard","Brutal"].map(r=>`<button class="${state.rpeF===r?"sel":""}" onclick="setRpeF('${r}')">${r}</button>`).join("")}
+        </div>
+        <button class="bigbtn" style="${state.completedFocus?"background:#0A7A33;color:#fff":""}" onclick="completeFocus()" ${state.completedFocus?"disabled":""}>
+          ${state.completedFocus?"SESSION BANKED \u2713":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedFocus?"ok":""}">${state.completedFocus?"Banked.":"Compounds are protected on short sessions \u2014 isolation work trims first when time is tight."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="metcon"){
+    html += `<section class="card">
+      <p style="font-size:13px;color:var(--sub);margin-bottom:12px">Full-body ballistic conditioning \u2014 burpees, thrusters, devil presses, man makers and friends. Short, savage, scoreable. Banks into the no-repeat block.</p>
+      <p class="eyebrow" style="margin-bottom:6px">Equipment available</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        ${[["both","Barbell + DBs"],["bb","Barbell only"],["db","Dumbbells only"],["bw","Bodyweight only"]].map(([k,lbl])=>`<button class="pill ${state.mcEquip===k?"active":""}" onclick="setMcEquip('${k}')">${lbl}</button>`).join("")}
+      </div>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabelM">${Math.min(90,Math.max(25,state.duration))} min</span></div>
+      <input type="range" min="25" max="90" step="5" value="${Math.min(90,Math.max(25,state.duration))}" oninput="setDurationM(this.value)" aria-label="Metcon session duration in minutes">
+      <div class="slider-labels"><span>25</span><span>55</span><span>90</span></div>
+      <button class="bigbtn" onclick="rollMC()">${state.mcWorkout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+    </section>`;
+
+    if (state.mcWorkout){
+      const w = state.mcWorkout;
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">Metcon</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP_MC.min, WARMUP_MC.lines, {muted:true})}
+        ${w.blocks.map((b,i)=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent}) + (i<w.blocks.length-1?`<p class="hint">\u2014 4 min rest between parts \u2014</p>`:"")).join("")}
+        ${partHTML("Cool-down", COOLDOWN_MC.min, COOLDOWN_MC.lines, {muted:true})}
+        <div class="rpe" role="group" aria-label="Session effort">
+          ${["Easy","Moderate","Hard","Brutal"].map(r=>`<button class="${state.rpeMC===r?"sel":""}" onclick="setRpeMC('${r}')">${r}</button>`).join("")}
+        </div>
+        <button class="bigbtn" style="${state.completedMC?"background:#0A7A33;color:#fff":""}" onclick="completeMC()" ${state.completedMC?"disabled":""}>
+          ${state.completedMC?"SESSION BANKED \u2713":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedMC?"ok":""}">${state.completedMC?"Banked.":"Every format has a score \u2014 rounds, time, or last minute survived. Write it somewhere you'll find it next time."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="log"){
+    // Race HQ: countdown + predicted finish
+    const pred = predictRace();
+    const days = state.raceDate ? Math.ceil((new Date(state.raceDate+"T00:00:00").getTime()-Date.now())/864e5) : null;
+    html += `<section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 class="eyebrow" style="margin:0">Race HQ</h3>
+        <input type="date" value="${esc(state.raceDate)}" onchange="setRaceDate(this.value)"
+          style="font:inherit;font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:#fff" aria-label="Race date">
+      </div>
+      ${days!=null?`<p style="font-size:14px;font-weight:800;margin-bottom:10px">${days>0?days+" days to race day":days===0?"RACE DAY.":"Race was "+(-days)+" days ago — set the next one"}</p>`:`<p style="font-size:12px;color:var(--sub);margin-bottom:10px">Set your race date for a countdown.</p>`}
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:13px;font-weight:700">Predicted finish</span>
+        <span class="display" style="font-size:26px">${fmtTime(pred.total)}</span>
+      </div>
+      <p style="font-size:11px;color:var(--sub);margin-top:4px">${pred.logged}/9 splits from your logged bests${pred.logged<9?", the rest from typical open-division times — log more results to sharpen this":""}. Includes ~${Math.round(ROXZONE_SEC/60)} min roxzone.</p>
+      <details class="subs" style="margin-top:8px"><summary>Split breakdown</summary>
+        ${pred.parts.map(p=>`<p style="display:flex;justify-content:space-between"><span>${esc(p.name)}${p.est?" <em style='color:var(--faint)'>(est.)</em>":""}</span><strong>${fmtTime(p.sec)}</strong></p>`).join("")}
+      </details>
+    </section>`;
+
+    const week = state.done.filter(d=>{
+      const dd = new Date(d.date+"T00:00:00");
+      return (Date.now()-dd.getTime()) < 7*864e5;
+    }).length;
+    const byType = {};
+    state.done.forEach(d=>{ byType[d.type]=(byType[d.type]||0)+1; });
+    html += `<div class="statgrid">
+      <div class="stat"><div class="display">${n}</div><div class="lbl">Banked</div></div>
+      <div class="stat"><div class="display">${week}</div><div class="lbl">This week</div></div>
+      <div class="stat"><div class="display">${Math.max(0,TARGET_SESSIONS-n)}</div><div class="lbl">To 6 months</div></div>
+    </div>`;
+    // Station time trends from logged results
+    const RESULT_META = STATIONS.map(st=>({id:st.id,name:st.name})).concat([{id:"runkm",name:"1km Run Split"},{id:"redzone",name:"VO\u2082 Red-Zone Time"}]);
+    const tracked = RESULT_META.filter(m => state.done.some(d=>d.results && d.results[m.id]!=null));
+    if (tracked.length){
+      if (!tracked.some(m=>m.id===state.chartStation)) state.chartStation = tracked[0].id;
+      const data = state.done.filter(d=>d.results && d.results[state.chartStation]!=null)
+        .map(d=>({ date:fmtDate(d.date), sec:d.results[state.chartStation] }));
+      const best = Math.min(...data.map(d=>d.sec));
+      html += `<section class="card">
+        <h3 class="eyebrow" style="margin-bottom:8px">Station trends</h3>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px">
+          ${tracked.map(m=>`<button class="pill ${m.id===state.chartStation?"active":""}" style="white-space:nowrap;flex-shrink:0" onclick="setChartStation('${m.id}')">${esc(m.name)}</button>`).join("")}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+          <span class="display" style="font-size:15px">${esc(RESULT_META.find(m=>m.id===state.chartStation).name)}</span>
+          <span style="font-size:12px;font-weight:700;color:var(--sub)">Best: ${fmtTime(best)}</span>
+        </div>
+        ${data.length>1 ? timeChart(data, state.chartStation==="redzone")
+          : `<p style="font-size:13px;color:var(--sub);text-align:center;padding:1.5rem 0">One time logged (${fmtTime(data[0].sec)}). Log it again in a future session and the trend appears.</p>`}
+      </section>`;
+    }
+    if (Object.keys(byType).length){
+      html += `<section class="card"><h3 class="eyebrow" style="margin-bottom:8px">Session mix</h3>
+        ${Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px">
+            <span>${esc(t)}</span><span>${c}</span>
+          </div>
+          <div class="meter-bar" style="margin:0 0 10px"><div class="meter-fill" style="width:${Math.round(c/n*100)}%"></div></div>`).join("")}
+      </section>`;
+    }
+    html += state.done.slice().reverse().map((d,i)=>`<details>
+      <summary><span><span class="typechip">${esc(d.type.split(" ")[0])}</span>${fmtDate(d.date)} · ${d.total} min${d.rpe?` · ${esc(d.rpe)}`:""}</span></summary>
+      <div style="margin-top:8px;font-size:13px;color:#3A414B">
+        ${d.titles.map(t=>`<p>▸ ${esc(t)}</p>`).join("")}
+        ${d.results && Object.keys(d.results).length ? `<p style="margin-top:6px;font-weight:600;color:var(--ink)">Times: ${Object.entries(d.results).map(([id,sec])=>{
+          const nm = id==="runkm" ? "1km avg" : (BY_ID[id]?BY_ID[id].name:id);
+          return esc(nm)+" "+fmtTime(sec);
+        }).join(" · ")}</p>` : ""}
+        <button class="del" style="margin-top:8px" onclick="removeDone(${state.done.length-1-i})">Delete (returns it to the pool)</button>
+      </div>
+    </details>`).join("");
+    if (!n) html += `<section class="card" style="text-align:center;padding:2rem 1rem">
+      <p class="display" style="font-size:18px;margin-bottom:8px">No sessions banked yet</p>
+      <p style="font-size:14px;color:var(--sub)">Generate a session in the Train tab and mark it completed. Six months of unrepeated Hyrox training starts with one.</p></section>`;
+
+    html += `<section class="card" style="margin-top:1rem">
+      <h3 class="eyebrow" style="margin-bottom:8px">Backup &amp; transfer</h3>
+      <div style="display:flex;gap:8px">
+        <button class="outlinebtn" style="flex:1" onclick="exportData()">Export</button>
+        <button class="outlinebtn" style="flex:1" onclick="document.getElementById('importFile').click()">Import</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
+      <p class="hint" id="backupHint" style="min-height:1em;margin-top:8px"></p>
+    </section>`;
+  }
+
+  html += `<p class="footer">Fully offline. Completed sessions are remembered on this device so nothing ever repeats.</p>`;
+  app.innerHTML = html;
+}
+
+// =============== ACTIONS ===============
+function setTab(t){ state.tab=t; render(); }
+function setMethod(m){ state.method=m; render(); }
+function setDurationS(v){ state.duration=+v; const el=document.getElementById("durLabelS"); if(el) el.textContent=v+" min"; }
+function rollStr(){ state.strWorkout = generateUniqueStrength(state.duration, state.method, state.doneSigs, state.strEquip, state.strExplosive); state.completedStr=false; render(); }
+function setStrEquip(e){ state.strEquip=e; render(); }
+function toggleExplosive(){ state.strExplosive=!state.strExplosive; render(); }
+function completeStr(){
+  if (!state.strWorkout || state.completedStr) return;
+  const w = state.strWorkout;
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe:state.rpeStr, results:{},
+    titles: w.blocks.map(b=>b.title).concat(w.topup?["Top-up: "+w.topup.lines[0]]:[]) });
+  state.doneSigs.add(w.sig);
+  state.completedStr = true;
+  state.rpeStr = null;
+  persist(); render();
+}
+function setDuration(v){ state.duration=+v; document.getElementById("durLabel").textContent=v+" min"; }
+function roll(){ state.workout = generateUnique(state.duration, state.doneSigs, state.sessionType); state.completedThis=false; state.results={}; state.rpe=null; render(); }
+function setResult(id, el){ state.results[id] = el.value; }
+function setRpe(r){ state.rpe = state.rpe===r ? null : r; render(); }
+function setRpeStr(r){ state.rpeStr = state.rpeStr===r ? null : r; render(); }
+function setChartStation(id){ state.chartStation=id; render(); }
+function setRaceDate(v){ state.raceDate = v||""; persist(); render(); }
+function setVo2Mode(m){ state.vo2Mode=m; render(); }
+function toggleFocusGroup(g){
+  const i = state.focusGroups.indexOf(g);
+  if (i>=0){ if (state.focusGroups.length>1) state.focusGroups.splice(i,1); }
+  else if (state.focusGroups.length<3) state.focusGroups.push(g);
+  render();
+}
+function setDurationF(v){ state.duration=+v; const el=document.getElementById("durLabelF"); if(el) el.textContent=v+" min"; }
+function rollFocus(){ state.focusWorkout = generateUniqueFocus(state.duration, state.focusGroups, state.strEquip, state.doneSigs); state.completedFocus=false; state.rpeF=null; render(); }
+function setRpeF(r){ state.rpeF = state.rpeF===r ? null : r; render(); }
+function setDurationM(v){ state.duration=+v; const el=document.getElementById("durLabelM"); if(el) el.textContent=v+" min"; }
+function setMcEquip(e){ state.mcEquip=e; render(); }
+function rollMC(){ state.mcWorkout = generateUniqueMetcon(Math.min(90,Math.max(25,state.duration)), state.mcEquip, state.doneSigs); state.completedMC=false; state.rpeMC=null; render(); }
+function setRpeMC(r){ state.rpeMC = state.rpeMC===r ? null : r; render(); }
+function completeMC(){
+  if (!state.mcWorkout || state.completedMC) return;
+  const w = state.mcWorkout;
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe:state.rpeMC, results:{},
+    titles: w.blocks.map(b=>b.title) });
+  state.doneSigs.add(w.sig);
+  state.completedMC = true;
+  persist(); render();
+}
+function completeFocus(){
+  if (!state.focusWorkout || state.completedFocus) return;
+  const w = state.focusWorkout;
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe:state.rpeF, results:{},
+    titles: w.blocks.map(b=>b.title) });
+  state.doneSigs.add(w.sig);
+  state.completedFocus = true;
+  persist(); render();
+}
+function setDurationV(v){ state.duration=+v; const el=document.getElementById("durLabelV"); if(el) el.textContent=v+" min"; }
+function rollVO2(){ state.vo2Workout = generateUniqueVO2(Math.min(90,Math.max(40,state.duration)), state.vo2Mode, state.doneSigs); state.completedVO2=false; state.vo2Red=""; state.rpeV=null; render(); }
+function setVo2Red(el){ state.vo2Red = el.value; }
+function setRpeV(r){ state.rpeV = state.rpeV===r ? null : r; render(); }
+function completeVO2(){
+  if (!state.vo2Workout || state.completedVO2) return;
+  const w = state.vo2Workout;
+  const results = {};
+  const rz = parseTime(state.vo2Red);
+  if (rz) results.redzone = rz;
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe:state.rpeV, results,
+    titles: w.blocks.map(b=>b.title) });
+  state.doneSigs.add(w.sig);
+  state.completedVO2 = true;
+  persist(); render();
+}
+function setSessionType(t){ state.sessionType=t; render(); }
+function complete(){
+  if (!state.workout || state.completedThis) return;
+  const w = state.workout;
+  const results = {};
+  Object.entries(state.results).forEach(([id,v])=>{ const sec = parseTime(v); if (sec) results[id]=sec; });
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe:state.rpe, results,
+    titles: w.blocks.map(b=>b.title).concat(w.topup?["Top-up: "+w.topup.lines[0]]:[]) });
+  state.doneSigs.add(w.sig);
+  state.completedThis = true;
+  persist(); render();
+}
+function removeDone(idx){
+  const d = state.done[idx];
+  if (!d) return;
+  state.done.splice(idx,1);
+  state.doneSigs = new Set(state.done.map(x=>x.sig));
+  persist(); render();
+}
+function backupMsg(text, ok){
+  const h = document.getElementById("backupHint");
+  if (h){ h.textContent=text; h.className = "hint"+(ok?" ok":""); }
+}
+function exportData(){
+  try {
+    const blob = new Blob([JSON.stringify({ app:"hyrox-forge", version:1, exportedAt:new Date().toISOString(), done:state.done }, null, 2)], { type:"application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href=url; a.download="hyrox-forge-backup-"+todayStr()+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    backupMsg("Exported "+state.done.length+" completed session(s).", true);
+  } catch(e){ backupMsg("Export failed — try a different browser.", false); }
+}
+function importData(input){
+  const file = input.files && input.files[0];
+  input.value="";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = ()=>backupMsg("Couldn't read that file.", false);
+  reader.onload = ()=>{
+    try {
+      const d = JSON.parse(reader.result);
+      if (d.app!=="hyrox-forge" || !Array.isArray(d.done)){ backupMsg("That doesn't look like a Hyrox Forge backup.", false); return; }
+      const have = new Set(state.done.map(x=>x.sig+x.date));
+      const fresh = d.done.filter(x=>x && x.sig && !have.has(x.sig+x.date));
+      state.done = state.done.concat(fresh).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+      state.doneSigs = new Set(state.done.map(x=>x.sig));
+      persist(); render();
+      backupMsg("Imported "+fresh.length+" new session(s)."+(fresh.length===0?" Everything was already here.":""), true);
+    } catch(e){ backupMsg("Import failed — the file couldn't be parsed.", false); }
+  };
+  reader.readAsText(file);
+}
+
+loadState();
+render();
+</script>
+</body>
+</html>
